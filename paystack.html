@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment - Courses Checker</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    body {
+      background-color: #121212;
+      color: #d3d3d3;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .container {
+      max-width: 400px;
+      width: 100%;
+      padding: 20px;
+      background-color: #1e1e1e;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+    h2 {
+      text-align: center;
+      color: #00ffcc;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #d3d3d3;
+      font-weight: bold;
+    }
+    input[type="email"],
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      box-sizing: border-box;
+      background-color: #333;
+      color: #d3d3d3;
+      border: 1px solid #b39ddb;
+      border-radius: 4px;
+      font-size: 16px;
+      transition: border-color 0.3s ease;
+    }
+    input[type="email"]:focus,
+    input[type="text"]:focus {
+      border-color: #00ffcc;
+      outline: none;
+    }
+    .error {
+      color: #ff5555;
+      font-size: 14px;
+      margin-top: 5px;
+      display: none;
+    }
+    button {
+      background-color: #00ffcc;
+      color: #000;
+      border: none;
+      padding: 12px;
+      border-radius: 4px;
+      width: 100%;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px #00ffcc;
+    }
+    button:disabled {
+      background-color: #666;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    .whatsapp-icon {
+      position: fixed;
+      bottom: 100px;
+      right: 390px;
+      width: 60px;
+      height: 60px;
+      background-color: #25D366;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      z-index: 1000;
+      transition: transform 0.3s, background-color 0.3s, box-shadow 0.3s;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+    .whatsapp-icon:hover {
+      transform: scale(1.1);
+      background-color: #20BA5F;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+    .whatsapp-icon img {
+      width: 35px;
+      height: 35px;
+    }
+    .modal-content {
+      text-align: center;
+      padding: 30px;
+      background: #1e1e1e;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      color: #d3d3d3;
+    }
+    .modal-content p {
+      margin: 10px 0;
+      font-size: 16px;
+    }
+    .modal-content .course-type {
+      color: #00ffcc;
+      font-weight: bold;
+    }
+    .spinner-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 50px;
+    }
+    .spinner {
+      border: 4px solid rgba(0, 0, 0, 0.1);
+      border-left-color: #00ffcc;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Complete Your Payment</h2>
+    <form id="paymentForm">
+      <div class="form-group">
+        <label for="email-address">Enter Your Email</label>
+        <input type="email" id="email-address" required />
+        <div id="email-error" class="error">Please enter a valid email address.</div>
+      </div>
+      <div class="form-group">
+        <label for="kcse-index">Enter Your KCSE Index Number (e.g., 12345678901/2024)</label>
+        <input type="text" id="kcse-index" required />
+        <div id="kcse-error" class="error">Please enter a valid KCSE index number (e.g., 12345678901/2024).</div>
+      </div>
+      <div class="form-submit">
+        <button type="submit" id="payButton">Proceed to Payment (KES 100)</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Processing Modal -->
+  <div id="processingModal" style="display: none;">
+    <div class="modal-content">
+      <p>Courses Checker</p>
+      <p>Processing your <span class="course-type" id="modalCourseType"></span> eligibility...</p>
+      <p>Please wait a moment and do not leave this page.</p>
+      <div class="spinner-container">
+        <div class="spinner"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WhatsApp Icon -->
+  <a href="https://wa.me/+254769165068" target="_blank" class="whatsapp-icon">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp Icon" />
+  </a>
+
+  <!-- Load Paystack and payment.js -->
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  <script src="payment.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // Helper function to determine the correct storage key based on course type
+      function getStorageKey(courseType) {
+        switch (courseType) {
+          case 'degree':
+            return 'userData';
+          case 'diploma':
+            return 'diplomaData';
+          case 'certificate':
+            return 'certificateData';
+          case 'artisan':
+            return 'artisanData';
+          case 'kmtc':
+            return 'kmtcData';
+          default:
+            return 'userData'; // Fallback to userData for unknown course types
+        }
+      }
+
+      // Show processing modal
+      function showProcessingModal() {
+        const modal = document.getElementById('processingModal');
+        modal.style.display = 'flex';
+        modal.style.justifyContent = 'center';
+        modal.style.alignItems = 'center';
+        modal.style.position = 'fixed';
+        modal.style.top = '0';
+        modal.style.left = '0';
+        modal.style.width = '100%';
+        modal.style.height = '100%';
+        modal.style.backgroundColor = 'rgba(0,0,0,0.5)';
+      }
+
+      // Hide processing modal
+      function hideProcessingModal() {
+        document.getElementById('processingModal').style.display = 'none';
+      }
+
+      // Expose modal functions to the global scope for payment.js to use
+      window.showProcessingModal = showProcessingModal;
+      window.hideProcessingModal = hideProcessingModal;
+
+      // Retrieve course data from localStorage
+      let userData = null;
+      let courseType = localStorage.getItem('courseType') || 'degree'; // Default to 'degree' if not found
+
+      console.log("All localStorage keys:", Object.keys(localStorage));
+      console.log("Retrieved courseType from localStorage:", courseType);
+
+      // Determine the storage key based on the course type
+      const storageKey = getStorageKey(courseType);
+      const data = localStorage.getItem(storageKey);
+      console.log(`Raw data from localStorage (key: ${storageKey}):`, data);
+
+      if (data) {
+        try {
+          userData = JSON.parse(data);
+          // Ensure the courseType in the data matches the stored courseType
+          if (userData.courseType !== courseType) {
+            console.warn("Course type mismatch between stored courseType and data:", courseType, userData.courseType);
+            courseType = userData.courseType; // Update courseType to match the data
+          }
+          console.log(`✅ Retrieved userData:`, userData);
+        } catch (error) {
+          console.error(`❌ Error parsing userData:`, error);
+          userData = null;
+        }
+      }
+
+      if (!userData) {
+        console.error("❌ No course data found in localStorage.");
+        alert("Error: Missing course data. Please restart the process.");
+        return;
+      }
+
+      // Update modal with course type
+      const modalCourseType = document.getElementById("modalCourseType");
+      if (modalCourseType) {
+        modalCourseType.textContent = courseType.charAt(0).toUpperCase() + courseType.slice(1) + " Courses";
+      }
+
+      // Form validation
+      const emailInput = document.getElementById("email-address");
+      const kcseInput = document.getElementById("kcse-index");
+      const payButton = document.getElementById("payButton");
+      const emailError = document.getElementById("email-error");
+      const kcseError = document.getElementById("kcse-error");
+
+      function validateForm() {
+        let isValid = true;
+
+        // Validate email
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailPattern.test(emailInput.value)) {
+          emailError.style.display = "block";
+          isValid = false;
+        } else {
+          emailError.style.display = "none";
+        }
+
+        // Validate KCSE index (11 digits, a slash, and 4 digits for the year, e.g., 12345678901/2024)
+        const kcsePattern = /^\d{11}\/\d{4}$/;
+        if (!kcsePattern.test(kcseInput.value)) {
+          kcseError.style.display = "block";
+          isValid = false;
+        } else {
+          kcseError.style.display = "none";
+        }
+
+        payButton.disabled = !isValid;
+        return isValid;
+      }
+
+      emailInput.addEventListener("input", validateForm);
+      kcseInput.addEventListener("input", validateForm);
+
+      // Initial validation
+      validateForm();
+    });
+  </script>
+</body>
+</html>
